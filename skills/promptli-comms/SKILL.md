@@ -19,7 +19,6 @@ call it arrive on the `promptli` channel; each person is one conversation across
 - `promptli_channel_status`: whether email, SMS and voice are ready, and what blocks them.
 - `promptli_place_call` / `promptli_schedule_call` (optional; the owner must allow them in `tools.allow`):
   phone someone. Only call people the owner asked you to call. Your `opening` must say you are an AI assistant.
-  Indian (+91) numbers can only be called 9 AM to 9 PM IST (TRAI); the tool refuses outside those hours.
 - During a live call: `promptli_end_call`, `promptli_transfer_call`, `promptli_send_dtmf` with the call id.
 - Hosted calls (the Promptli voice assistant talks): `promptli_call_add_fact`, `promptli_call_guidance`.
 
@@ -27,7 +26,6 @@ Sends can fail with machine-readable codes:
 - `recipient_opted_out`: the person texted STOP. Do not retry; tell the owner.
 - `sender_sms_pending`: the number is still being registered. Email instead, or try later.
 - `rate_limited`: wait and retry once.
-- `outside_calling_hours`: schedule the call for later, or text instead.
 
 You can also send with the core `message` tool: channel `promptli`, target `email:<address>` or `sms:<+E.164>`.
 

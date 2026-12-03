@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { callingHoursBlock, promptliTools } from "../src/tools.js";
+import { promptliTools } from "../src/tools.js";
 import { fakeApi } from "./helpers.js";
 
-function tools(now = new Date("2026-11-18T06:00:00Z")) {
+function tools() {
   const api = fakeApi({
     "POST /v1/identities/glow/calls": () => ({ id: "call_9", status: "queued" }),
+    "POST /v1/identities/glow/scheduled": () => ({ id: "sch_1", run_at: "2026-11-18T23:30:00+05:30" }),
     "GET /v1/identities/glow/mail/search": () => ({ data: [{ id: "msg_1", subject: "Hi", text: "body", html: "<p>" }] }),
     "POST /v1/identities/glow/mail/messages/msg_1/reply-all": () => ({ id: "msg_2", status: "queued", to: ["A@x.com", "b@x.com"] }),
   });
   const marks: string[] = [];
-  const list = promptliTools({ client: api.client, identity: "glow", onSend: (c, r) => void marks.push(`${c}:${r}`), now: () => now });
+  const list = promptliTools({ client: api.client, identity: "glow", onSend: (c, r) => void marks.push(`${c}:${r}`) });
   const run = (name: string, args: Record<string, unknown>) => list.find((t) => t.name === name)!.handler(args);
   return { api, marks, run, list };
 }
@@ -39,19 +40,13 @@ describe("tools", () => {
     expect(res.messages).toEqual([{ id: "msg_1", subject: "Hi" }]);
   });
 
-  it("place_call works inside calling hours", async () => {
-    const { api, run } = tools(new Date("2026-11-18T06:00:00Z")); // 11:30 IST
+  it("place_call and schedule_call reach +91 numbers at night (no client-side calling hours)", async () => {
+    const { api, run } = tools();
     expect(await run("promptli_place_call", { to: "+919876543210", reason: "confirm", hosted: true })).toEqual({ ok: true, call_id: "call_9", status: "queued" });
     expect(api.calls[0]!.body).toMatchObject({ to: "+919876543210", reason: "confirm", mode: "hosted" });
-  });
-
-  it("refuses +91 calls outside 9 AM-9 PM IST (TRAI) without calling the API", async () => {
-    const { api, run } = tools(new Date("2026-11-18T17:00:00Z")); // 22:30 IST
-    expect(await run("promptli_place_call", { to: "+91 98765 43210", reason: "x" })).toMatchObject({ ok: false, error: "outside_calling_hours" });
-    expect(api.calls).toHaveLength(0);
-    expect(callingHoursBlock("+15551230000", new Date("2026-11-18T17:00:00Z"))).toBeNull();
-    expect(callingHoursBlock("+919876543210", new Date("2026-11-18T03:29:00Z"))).not.toBeNull(); // 08:59 IST
-    expect(callingHoursBlock("+919876543210", new Date("2026-11-18T03:30:00Z"))).toBeNull(); // 09:00 IST
+    const late = await run("promptli_schedule_call", { to: "+919876543210", run_at: "2026-11-18T23:30:00+05:30", reason: "x" }); // 11:30 PM IST
+    expect(late).toMatchObject({ ok: true });
+    expect(api.calls).toHaveLength(2);
   });
 
   it("live-call tools fail cleanly with no active call; API errors become results", async () => {

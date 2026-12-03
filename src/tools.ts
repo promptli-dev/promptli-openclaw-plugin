@@ -36,24 +36,12 @@ export function errorResult(e: unknown): ToolResult {
   return { ok: false, error: err.code ?? "tool_failed", message: err.message ?? String(e), ...(err.details ? { details: err.details } : {}) };
 }
 
-// ---- calling rules -------------------------------------------------------------------------------------
-
-/** TRAI: calls to Indian numbers only 09:00–21:00 IST. Returns a reason when the call must not be placed. */
-export function callingHoursBlock(to: string, now: Date = new Date()): string | null {
-  if (!to.replace(/\s/g, "").startsWith("+91")) return null;
-  const ist = new Date(now.getTime() + (5 * 60 + 30) * 60_000);
-  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  if (minutes >= 9 * 60 && minutes < 21 * 60) return null;
-  return "Calls to Indian (+91) numbers are only allowed 9 AM to 9 PM IST (TRAI). Schedule it with promptli_schedule_call instead, or send a text.";
-}
-
 export type ToolDeps = {
   client: Promptli;
   identity: string;
   /** Called after every successful send so the gateway skips its own auto-reply to that person. */
   onSend: (channel: "email" | "sms", recipient: string) => void;
   calls?: LiveCalls;
-  now?: () => Date;
 };
 
 export function promptliTools(d: ToolDeps): ToolSpec[] {
@@ -181,10 +169,7 @@ export function promptliTools(d: ToolDeps): ToolSpec[] {
       parameters: obj({ to: STR, reason: STR, opening: STR, context: STR, voicemail_message: STR, hosted: BOOL }, ["to", "reason"]),
       optional: true,
       handler: run(async (a) => {
-        const to = String(a.to);
-        const blocked = callingHoursBlock(to, d.now?.());
-        if (blocked) return { ok: false, error: "outside_calling_hours", message: blocked };
-        const c = await me().placeCall(to, {
+        const c = await me().placeCall(String(a.to), {
           reason: a.reason,
           opening: a.opening,
           context: a.context,
@@ -197,12 +182,10 @@ export function promptliTools(d: ToolDeps): ToolSpec[] {
     {
       name: "promptli_schedule_call",
       label: "Schedule phone call",
-      description: "Place a call later. run_at is ISO 8601 with a timezone. For +91 numbers pick 9 AM-9 PM IST.",
+      description: "Place a call later. run_at is ISO 8601 with a timezone.",
       parameters: obj({ to: STR, run_at: STR, reason: STR, opening: STR, context: STR }, ["to", "run_at", "reason"]),
       optional: true,
       handler: run(async (a) => {
-        const blocked = callingHoursBlock(String(a.to), new Date(String(a.run_at)));
-        if (blocked) return { ok: false, error: "outside_calling_hours", message: blocked };
         const s = await me().scheduleCall(String(a.to), String(a.run_at), { reason: a.reason, opening: a.opening, context: a.context });
         return { ok: true, scheduled: s };
       }),
