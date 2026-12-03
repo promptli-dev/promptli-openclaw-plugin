@@ -13,8 +13,8 @@ channel id `promptli`, npm `@promptli-npm/openclaw-plugin`.
 
 Rules:
 - Never print, log or commit API keys or tokens. Keys come from the browser login, `PROMPTLI_API_KEY`, stdin or a SecretRef; never argv.
-- Calls: the agent must say it is an AI; `promptli_place_call` / `promptli_schedule_call` stay `optional` tools and keep the
-  TRAI (+91, 9 AM–9 PM IST) guard. Tests use fakes only: never call, text or email real people.
+- Calls: the agent must say it is an AI; `promptli_place_call` / `promptli_schedule_call` stay `optional` tools.
+  Tests use fakes only: never call, text or email real people.
 - Every tool name must be in `openclaw.plugin.json#contracts.tools` and `toolMetadata` (`scripts/check-package.mjs` enforces it).
 - `channelConfigs` in the manifest is generated: `npm run build && node scripts/sync-manifest.mjs`.
 - Bump `version` in `package.json` and `openclaw.plugin.json` together; keep `openclaw.compat.pluginApi` / `build.openclawVersion`

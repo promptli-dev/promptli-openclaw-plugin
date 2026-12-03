@@ -104,8 +104,6 @@ How replies work:
 
 - **The agent says it's an AI.** The call rules tell it to say so when asked, and to open calls it
   places as an AI assistant. It must never claim to be human.
-- **TRAI calling hours.** `promptli_place_call` refuses to call Indian (+91) numbers outside 9 AM–9 PM IST.
-  `promptli_schedule_call` refuses run times outside that window.
 - **Call only people the owner asked you to call.** Call tools are optional and must be allowed explicitly.
 - **Opt-outs.** STOP/START/HELP texts are handled by Promptli and never reach the agent. Sends to someone who
   opted out fail with `recipient_opted_out`.
